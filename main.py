@@ -12,8 +12,10 @@ the whole spec rerunnable as written.
 
 Validation rejects the text (exit status 1) when it is empty,
 whitespace only, padded at either end, spread over several lines,
-carrying control characters, longer than 280 characters, or not
-encodable as UTF-8. The program is deterministic and offline.
+carrying control characters, Unicode line or paragraph
+separators, invisible format characters, longer than 280
+characters, or not encodable as UTF-8. The program is
+deterministic and offline.
 It writes the text plus a trailing newline, UTF-8 encoded, into
 entry.txt inside $MAKEFUN_OUTPUT_DIR (default /output).
 """
@@ -23,6 +25,9 @@ import os, sys
 ENTRY_LINE = "H[0-2s:'+$47 while I slept' 06:00 alarm+wallet] C[2-3w/line verb=yellow 54pt low-safe word-pop] R[0-2 B1>2-5 02:00>5-8 03:30>8-11 05:00 re-hooks>11-19 B3 fail>19-30 F bal+Q? loop] T[CapCut+11Labs 1.1x 1080x1920/30 -14LUFS] LOCK:hook promises,caps mute-proof,payoff loops to hook."
 
 MAX_CHARS = 280
+
+LINE_BREAKS = ("\n", "\r", "\u2028", "\u2029")
+INVISIBLE_POINTS = frozenset((0x200B, 0x200C, 0x200D, 0xFEFF))
 
 
 def _is_control(point):
@@ -36,10 +41,12 @@ def validate(text):
         return "whitespace only"
     if text != text.strip():
         return "padded with whitespace"
-    if "\n" in text or "\r" in text:
+    if any(mark in text for mark in LINE_BREAKS):
         return "spans multiple lines"
     if any(_is_control(ord(symbol)) for symbol in text):
         return "contains a control character"
+    if any(ord(symbol) in INVISIBLE_POINTS for symbol in text):
+        return "contains an invisible format character"
     if len(text) > MAX_CHARS:
         return "exceeds 280 characters"
     try:
