@@ -8,9 +8,12 @@ to the example Short "I Let My AI Farm a Testnet While I Slept"
 Final balance + tomorrow's question), closing with how the three
 parts lock. Tool chain and exact settings make it rerunnable.
 
-Gates (all must pass, else exit 1): non-empty; not only whitespace;
-single line (no newline/carriage return); no control characters
-(C0/C1/DEL); no leading/trailing whitespace padding; <= 280 chars;
+Gates (all must pass, else exit 1): non-empty; not only whitespace
+(strict: any whitespace-only or control-char content rejected);
+single line (no newline/carriage return, no Unicode line/paragraph
+separators U+2028/U+2029); no control characters (C0/C1/DEL);
+no zero-width/format characters (U+200B/U+200C/U+200D/U+FEFF);
+no leading/trailing whitespace padding; <= 280 chars;
 UTF-8 encodable. Deterministic: no network, no randomness, no clock.
 Output: LINE + newline, UTF-8, to $MAKEFUN_OUTPUT_DIR/entry.txt
 (or /output/entry.txt), creating the directory if needed.
@@ -29,12 +32,14 @@ def check(line):
         return "only whitespace"
     if line != line.strip():
         return "leading/trailing whitespace"
-    if "\n" in line or "\r" in line:
+    if "\n" in line or "\r" in line or "\u2028" in line or "\u2029" in line:
         return "not single line"
     for ch in line:
         o = ord(ch)
         if o < 0x20 or 0x7F <= o <= 0x9F:
             return "control character"
+        if o in (0x200B, 0x200C, 0x200D, 0xFEFF):
+            return "zero-width/format character"
     if len(line) > 280:
         return "over 280 chars"
     try:
